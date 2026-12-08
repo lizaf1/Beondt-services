@@ -171,7 +171,7 @@ export default function Contact() {
                 </div>
                 <div>
                   <h3 className="text-lg font-bold uppercase mb-2 text-brand-dark">Email</h3>
-                  <p className="text-gray-600 font-medium">{content.contact_email || "Info@beondt.net"}</p>
+                  <p className="text-gray-600 font-medium">{content.contact_email || "sales@beondt.com"}</p>
                   <p className="text-sm text-gray-500 mt-2">We aim to respond to all inquiries within 24 hours.</p>
                 </div>
               </div>

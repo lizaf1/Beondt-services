@@ -81,7 +81,7 @@ export default function Privacy() {
             If you have any questions about this privacy policy or our privacy practices, please contact us in the following ways:
           </p>
           <p>
-            <strong>Email address:</strong> Info@beondt.net<br />
+            <strong>Email address:</strong> sales@beondt.com<br />
             <strong>Postal address:</strong> 128 Wanshui Road, Hefei, Anhui, China<br />
             <strong>Telephone number:</strong> +86 0551 6466 2624
           </p>

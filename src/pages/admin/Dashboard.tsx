@@ -68,41 +68,103 @@ export default function Dashboard() {
   const [formData, setFormData] = useState<any>({});
   const [isUploading, setIsUploading] = useState(false);
 
-  useEffect(() => {
-    checkAuth();
-    fetchAllData();
-  }, []);
+  const [fetchError, setFetchError] = useState<string | null>(null);
 
-  const checkAuth = async () => {
-    const res = await fetch('/api/auth/me');
-    if (!res.ok) navigate('/admin/login');
-  };
+  useEffect(() => {
+    let active = true;
+    const init = async () => {
+      try {
+        const authRes = await fetch('/api/auth/me', { credentials: 'include' });
+        if (!authRes.ok) {
+          if (active) navigate('/admin/login');
+          return;
+        }
+      } catch (error) {
+        console.error('Auth check failed', error);
+        if (active) navigate('/admin/login');
+        return;
+      }
+
+      if (active) {
+        await fetchAllData();
+      }
+    };
+    init();
+    return () => { active = false; };
+  }, [navigate]);
 
   const fetchAllData = async () => {
     setLoading(true);
+    setFetchError(null);
     try {
       const [indRes, servRes, blogRes, contRes, enqRes] = await Promise.all([
-        fetch('/api/industries'),
-        fetch('/api/services'),
-        fetch('/api/blog'),
-        fetch('/api/content'),
-        fetch('/api/enquiries')
+        fetch('/api/industries', { credentials: 'include' }),
+        fetch('/api/services', { credentials: 'include' }),
+        fetch('/api/blog', { credentials: 'include' }),
+        fetch('/api/content', { credentials: 'include' }),
+        fetch('/api/enquiries', { credentials: 'include' })
       ]);
 
-      setIndustries(await indRes.json());
-      setServices(await servRes.json());
-      setBlogPosts(await blogRes.json());
-      setContent(await contRes.json());
-      setEnquiries(await enqRes.json());
+      if (enqRes.status === 401) {
+        navigate('/admin/login');
+        return;
+      }
+
+      const errors: string[] = [];
+
+      if (indRes.ok) {
+        const data = await indRes.json();
+        setIndustries(Array.isArray(data) ? data : []);
+      } else {
+        setIndustries([]);
+        errors.push('industries');
+      }
+
+      if (servRes.ok) {
+        const data = await servRes.json();
+        setServices(Array.isArray(data) ? data : []);
+      } else {
+        setServices([]);
+        errors.push('services');
+      }
+
+      if (blogRes.ok) {
+        const data = await blogRes.json();
+        setBlogPosts(Array.isArray(data) ? data : []);
+      } else {
+        setBlogPosts([]);
+        errors.push('blog');
+      }
+
+      if (contRes.ok) {
+        const data = await contRes.json();
+        setContent(data && typeof data === 'object' && !Array.isArray(data) && !('error' in data) ? data : {});
+      } else {
+        setContent({});
+        errors.push('content');
+      }
+
+      if (enqRes.ok) {
+        const data = await enqRes.json();
+        setEnquiries(Array.isArray(data) ? data : []);
+      } else {
+        setEnquiries([]);
+        errors.push('enquiries');
+      }
+
+      if (errors.length > 0) {
+        setFetchError(`Unable to load ${errors.join(', ')} from the server. Check your database connection and try again.`);
+      }
     } catch (error) {
       console.error('Failed to fetch data', error);
+      setFetchError('Failed to connect to the server while loading dashboard data.');
     } finally {
       setLoading(false);
     }
   };
 
   const handleLogout = async () => {
-    await fetch('/api/auth/logout', { method: 'POST' });
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     navigate('/admin/login');
   };
 
@@ -117,6 +179,7 @@ export default function Dashboard() {
     try {
       const res = await fetch('/api/upload', {
         method: 'POST',
+        credentials: 'include',
         body: formData,
       });
       
@@ -148,18 +211,21 @@ export default function Dashboard() {
   const saveIndustry = async () => {
     const method = editingId === 0 ? 'POST' : 'PUT';
     const url = editingId === 0 ? '/api/industries' : `/api/industries/${editingId}`;
-    await fetch(url, {
+    const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(formData),
     });
+    if (res.status === 401) { navigate('/admin/login'); return; }
     handleCancel();
     fetchAllData();
   };
 
   const deleteIndustry = async (id: number) => {
     if (confirm('Are you sure you want to delete this industry?')) {
-      await fetch(`/api/industries/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/industries/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.status === 401) { navigate('/admin/login'); return; }
       fetchAllData();
     }
   };
@@ -168,18 +234,21 @@ export default function Dashboard() {
   const saveService = async () => {
     const method = editingId === 0 ? 'POST' : 'PUT';
     const url = editingId === 0 ? '/api/services' : `/api/services/${editingId}`;
-    await fetch(url, {
+    const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(formData),
     });
+    if (res.status === 401) { navigate('/admin/login'); return; }
     handleCancel();
     fetchAllData();
   };
 
   const deleteService = async (id: number) => {
     if (confirm('Are you sure you want to delete this service?')) {
-      await fetch(`/api/services/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/services/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.status === 401) { navigate('/admin/login'); return; }
       fetchAllData();
     }
   };
@@ -188,18 +257,21 @@ export default function Dashboard() {
   const saveBlogPost = async () => {
     const method = editingId === 0 ? 'POST' : 'PUT';
     const url = editingId === 0 ? '/api/blog' : `/api/blog/${editingId}`;
-    await fetch(url, {
+    const res = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify(formData),
     });
+    if (res.status === 401) { navigate('/admin/login'); return; }
     handleCancel();
     fetchAllData();
   };
 
   const deleteBlogPost = async (id: number) => {
     if (confirm('Are you sure you want to delete this blog post?')) {
-      await fetch(`/api/blog/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/blog/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.status === 401) { navigate('/admin/login'); return; }
       fetchAllData();
     }
   };
@@ -209,8 +281,10 @@ export default function Dashboard() {
     const res = await fetch(`/api/enquiries/${id}`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ status })
     });
+    if (res.status === 401) { navigate('/admin/login'); return; }
     if (res.ok) {
       fetchAllData();
     }
@@ -218,18 +292,21 @@ export default function Dashboard() {
 
   const deleteEnquiry = async (id: number) => {
     if (confirm('Are you sure you want to delete this enquiry?')) {
-      await fetch(`/api/enquiries/${id}`, { method: 'DELETE' });
+      const res = await fetch(`/api/enquiries/${id}`, { method: 'DELETE', credentials: 'include' });
+      if (res.status === 401) { navigate('/admin/login'); return; }
       fetchAllData();
     }
   };
 
   // Content Handlers
   const saveContent = async (key: string, value: string) => {
-    await fetch('/api/content', {
+    const res = await fetch('/api/content', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
+      credentials: 'include',
       body: JSON.stringify({ key, value }),
     });
+    if (res.status === 401) { navigate('/admin/login'); return; }
     // Optimistic update
     setContent(prev => ({ ...prev, [key]: value }));
   };
@@ -298,10 +375,10 @@ export default function Dashboard() {
             <FileText className="w-4 h-4 shrink-0" /> Blog Engine
           </button>
           <button 
-            onClick={() => setActiveTab('content')}
+            onClick={() => { setActiveTab('content'); if (activeSubTab === 'headers') setActiveSubTab('general'); }}
             className={cn(
               "flex items-center gap-2 md:gap-3 px-4 py-2 md:py-3 rounded-lg transition-all text-xs md:text-sm font-bold uppercase tracking-wide whitespace-nowrap",
-              activeTab === 'content' ? "bg-brand-dark text-white shadow-lg" : "text-gray-500 hover:bg-gray-100"
+              activeTab === 'content' && activeSubTab !== 'headers' ? "bg-brand-dark text-white shadow-lg" : "text-gray-500 hover:bg-gray-100"
             )}
           >
             <Type className="w-4 h-4 shrink-0" /> Global Config
@@ -349,6 +426,15 @@ export default function Dashboard() {
                 </Button>
               )}
             </div>
+
+            {fetchError && (
+              <div className="mb-6 p-4 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-sm flex items-center justify-between gap-4">
+                <span>{fetchError}</span>
+                <Button onClick={fetchAllData} size="sm" variant="outline" className="shrink-0 border-amber-300 text-amber-900 hover:bg-amber-100">
+                  Retry
+                </Button>
+              </div>
+            )}
 
             {/* Editor Overlay/Section */}
             <AnimatePresence>
@@ -479,7 +565,7 @@ export default function Dashboard() {
 
             {/* List Views */}
             <div className="space-y-4">
-              {activeTab === 'industries' && industries.map(item => (
+              {activeTab === 'industries' && (Array.isArray(industries) ? industries : []).map(item => (
                 <div key={item.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6 group hover:shadow-md transition-all">
                   <div className="flex items-center gap-6 w-full">
                     <div className="w-20 h-20 bg-gray-100 rounded-xl overflow-hidden shrink-0">
@@ -500,7 +586,7 @@ export default function Dashboard() {
                 </div>
               ))}
 
-              {activeTab === 'services' && services.map(item => (
+              {activeTab === 'services' && (Array.isArray(services) ? services : []).map(item => (
                 <div key={item.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6 group hover:shadow-md transition-all">
                   <div className="flex items-center gap-6 w-full">
                     <div className="w-14 h-14 bg-brand-gray rounded-xl flex items-center justify-center shrink-0">
@@ -518,7 +604,7 @@ export default function Dashboard() {
                 </div>
               ))}
 
-              {activeTab === 'blog' && blogPosts.map(item => (
+              {activeTab === 'blog' && (Array.isArray(blogPosts) ? blogPosts : []).map(item => (
                 <div key={item.id} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-200 flex flex-col md:flex-row justify-between items-center gap-6 group hover:shadow-md transition-all">
                   <div className="flex items-center gap-6 w-full">
                     <div className="w-24 h-24 bg-gray-100 rounded-xl overflow-hidden shrink-0">
@@ -940,7 +1026,7 @@ export default function Dashboard() {
             {/* Enquiries List */}
             {activeTab === 'enquiries' && (
               <div className="space-y-4">
-                {enquiries.length === 0 ? (
+                {!Array.isArray(enquiries) || enquiries.length === 0 ? (
                   <div className="text-center py-12 bg-gray-50 rounded-xl border border-gray-100">
                     <MessageSquare className="w-12 h-12 text-gray-300 mx-auto mb-3" />
                     <p className="text-gray-500 font-medium">No enquiries found.</p>

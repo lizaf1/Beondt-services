@@ -13,8 +13,15 @@ export const ContentProvider = ({ children }: { children: React.ReactNode }) => 
 
   useEffect(() => {
     fetch('/api/content')
-      .then(res => res.json())
-      .then(data => setContent(data))
+      .then(async res => {
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        return res.json();
+      })
+      .then(data => {
+        if (data && typeof data === 'object' && !Array.isArray(data) && !('error' in data)) {
+          setContent(data);
+        }
+      })
       .catch(err => console.error('Failed to fetch content:', err));
   }, []);
 

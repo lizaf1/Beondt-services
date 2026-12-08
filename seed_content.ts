@@ -25,7 +25,7 @@ const defaultContent = {
   contact_phone: '+86 0551 6466 2624',
   contact_whatsapp_1: '+86 180-5518-2909',
   contact_whatsapp_2: '',
-  contact_email: 'Info@beondt.net',
+  contact_email: 'sales@beondt.com',
   quote_header_title: 'Request a Quote',
   quote_header_subtitle: 'Tell us about your project requirements, and we\'ll provide a detailed proposal.'
 };

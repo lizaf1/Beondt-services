@@ -41,7 +41,7 @@ export const Navbar = () => {
         <div className="max-w-7xl mx-auto flex justify-between items-center">
           <div className="flex gap-6">
             <span className="flex items-center gap-2"><MapPin className="w-3 h-3 text-brand-green" /> {content.contact_address || '128 Wanshui Road, Hefei, Anhui, China'}</span>
-            <span className="flex items-center gap-2"><Mail className="w-3 h-3 text-brand-green" /> {content.contact_email || 'Info@beondt.net'}</span>
+            <span className="flex items-center gap-2"><Mail className="w-3 h-3 text-brand-green" /> {content.contact_email || 'sales@beondt.com'}</span>
           </div>
           <div className="flex gap-4 items-center">
             <Link to="/contact" className="hover:text-brand-green transition-colors">Support</Link>
@@ -192,7 +192,7 @@ export const Footer = () => {
               </li>
               <li className="flex items-center gap-3">
                 <Mail className="w-5 h-5 text-brand-green shrink-0" />
-                <span>{content.contact_email || 'Info@beondt.net'}</span>
+                <span>{content.contact_email || 'sales@beondt.com'}</span>
               </li>
             </ul>
           </div>

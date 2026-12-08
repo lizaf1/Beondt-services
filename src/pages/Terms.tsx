@@ -69,7 +69,7 @@ export default function Terms() {
 
           <h2>9. Contact Information</h2>
           <p>
-            If you have any questions about these Terms, please contact us at Info@beondt.net.
+            If you have any questions about these Terms, please contact us at sales@beondt.com.
           </p>
         </div>
       </Section>

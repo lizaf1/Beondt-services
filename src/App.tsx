@@ -26,6 +26,52 @@ import Dashboard from '@/pages/admin/Dashboard';
 
 import { ContentProvider } from '@/context/ContentContext';
 
+class ErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error?.message || 'Unexpected rendering error' };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo) {
+    console.error('Uncaught UI error:', error, info);
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] p-6">
+          <div className="max-w-md w-full bg-white rounded-2xl shadow-lg border border-gray-200 p-8 text-center space-y-4">
+            <h1 className="text-xl font-bold text-brand-dark uppercase tracking-tight">Something went wrong</h1>
+            <p className="text-sm text-gray-600">{this.state.message}</p>
+            <div className="flex gap-3 justify-center pt-2">
+              <button
+                onClick={() => window.location.reload()}
+                className="px-4 py-2 rounded-lg bg-brand-green text-white text-sm font-semibold hover:opacity-90"
+              >
+                Reload Page
+              </button>
+              <a
+                href="/admin/login"
+                className="px-4 py-2 rounded-lg border border-gray-300 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+              >
+                Admin Login
+              </a>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 const PageWrapper = ({ children }: { children: React.ReactNode }) => (
   <motion.div
     initial={{ opacity: 0, y: 10 }}
@@ -91,7 +137,9 @@ export default function App() {
             <meta name="twitter:image" content="https://zpuqyadmuzrqlkmpqoaa.supabase.co/storage/v1/object/public/images/public/Untitled%20design%20(7).png" />
           </Helmet>
           <ScrollToTop />
-          <AnimatedRoutes />
+          <ErrorBoundary>
+            <AnimatedRoutes />
+          </ErrorBoundary>
         </Router>
       </ContentProvider>
     </HelmetProvider>
